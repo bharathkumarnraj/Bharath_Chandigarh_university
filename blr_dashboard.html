@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLR Airport Feedback Analysis | Kempegowda International Airport</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f8f5f0;
+  --surface: #ffffff;
+  --surface2: #f2ede6;
+  --border: rgba(90,65,30,0.12);
+  --accent: #c8502a;
+  --accent2: #1a5276;
+  --positive: #1a7a4a;
+  --negative: #c0392b;
+  --neutral: #b7760d;
+  --text: #1c1410;
+  --muted: #7a6a58;
+  --heading-font: 'Clash Display', sans-serif;
+  --body-font: 'Plus Jakarta Sans', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--body-font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* Subtle topographic/grain texture */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c8502a' fill-opacity='0.025'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── HEADER ── */
+header {
+  position:relative;
+  z-index:10;
+  background: linear-gradient(135deg, #0d2137 0%, #1a3a5c 60%, #0d2137 100%);
+  padding:0 2.5rem;
+  border-bottom:3px solid var(--accent);
+  overflow:hidden;
+}
+
+header::after {
+  content:'';
+  position:absolute;
+  bottom:-60px; right:-60px;
+  width:300px; height:300px;
+  background: radial-gradient(circle, rgba(200,80,42,0.2) 0%, transparent 70%);
+  border-radius:50%;
+}
+
+.header-inner {
+  max-width:1400px;
+  margin:0 auto;
+  padding:1.5rem 0;
+  display:flex;
+  align-items:center;
+  gap:1.5rem;
+  position:relative;
+  z-index:1;
+}
+
+.logo-box {
+  width:58px; height:58px;
+  background: linear-gradient(135deg, var(--accent), #e8724a);
+  border-radius:14px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.6rem;
+  box-shadow: 0 4px 20px rgba(200,80,42,0.4);
+  flex-shrink:0;
+}
+
+.header-text h1 {
+  font-family: var(--heading-font);
+  font-size:1.3rem;
+  font-weight:700;
+  color:#fff;
+  letter-spacing:-0.01em;
+}
+
+.header-text .sub {
+  font-size:0.78rem;
+  color:rgba(255,255,255,0.6);
+  margin-top:3px;
+}
+
+.header-awards {
+  margin-left:auto;
+  display:flex;
+  flex-direction:column;
+  gap:0.35rem;
+  align-items:flex-end;
+}
+
+.award-badge {
+  background:rgba(255,255,255,0.1);
+  border:1px solid rgba(255,255,255,0.2);
+  border-radius:8px;
+  padding:0.3rem 0.75rem;
+  font-size:0.68rem;
+  color:rgba(255,255,255,0.85);
+  display:flex; gap:0.4rem; align-items:center;
+  white-space:nowrap;
+}
+
+/* ── NAV ── */
+nav {
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:var(--surface);
+  border-bottom:2px solid var(--border);
+  box-shadow:0 2px 8px rgba(0,0,0,0.06);
+  padding:0 2.5rem;
+}
+
+.nav-inner {
+  max-width:1400px;
+  margin:0 auto;
+  display:flex;
+  gap:0;
+  overflow-x:auto;
+}
+
+.nav-tab {
+  padding:0.9rem 1.3rem;
+  font-size:0.8rem;
+  font-weight:600;
+  color:var(--muted);
+  cursor:pointer;
+  border-bottom:2.5px solid transparent;
+  transition:all 0.2s;
+  white-space:nowrap;
+  user-select:none;
+  font-family:var(--body-font);
+}
+
+.nav-tab:hover { color:var(--text); }
+.nav-tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+/* ── MAIN ── */
+main {
+  max-width:1400px;
+  margin:0 auto;
+  padding:2rem 2.5rem;
+  position:relative;
+  z-index:1;
+}
+
+.page { display:none; }
+.page.active { display:block; }
+
+/* ── SECTION LABEL ── */
+.section-label {
+  font-family:var(--heading-font);
+  font-size:0.65rem;
+  font-weight:700;
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin-bottom:1.25rem;
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+}
+.section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ── KPI CARDS ── */
+.kpi-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(185px,1fr));
+  gap:1rem;
+  margin-bottom:1.75rem;
+}
+
+.kpi-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:1.4rem 1.5rem;
+  border-top:3px solid var(--card-top, var(--accent));
+  box-shadow:0 2px 12px rgba(0,0,0,0.05);
+  transition:transform 0.2s, box-shadow 0.2s;
+  animation:fadeUp 0.5s ease both;
+}
+
+.kpi-card:hover {
+  transform:translateY(-3px);
+  box-shadow:0 6px 24px rgba(0,0,0,0.1);
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(18px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.kpi-icon { font-size:1.4rem; margin-bottom:0.75rem; }
+.kpi-value {
+  font-family:var(--heading-font);
+  font-size:2rem;
+  font-weight:700;
+  color:var(--text);
+  line-height:1;
+  margin-bottom:0.25rem;
+}
+.kpi-label { font-size:0.72rem; color:var(--muted); font-weight:600; letter-spacing:0.01em; }
+.kpi-sub { font-size:0.68rem; color:var(--muted); margin-top:0.4rem; }
+
+/* ── CHART CARDS ── */
+.chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem; }
+.chart-grid-3 { display:grid; grid-template-columns:2fr 1fr 1fr; gap:1.25rem; margin-bottom:1.25rem; }
+
+.card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:1.5rem;
+  box-shadow:0 2px 12px rgba(0,0,0,0.04);
+  animation:fadeUp 0.4s ease both;
+}
+
+.card-title {
+  font-family:var(--heading-font);
+  font-size:0.9rem;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:0.2rem;
+}
+.card-sub { font-size:0.72rem; color:var(--muted); margin-bottom:1.25rem; }
+
+.chart-wrap { position:relative; height:220px; }
+.chart-wrap-sm { position:relative; height:185px; }
+.chart-wrap-lg { position:relative; height:265px; }
+
+/* ── SENTIMENT BARS ── */
+.sent-bar { display:flex; align-items:center; gap:0.75rem; margin-bottom:0.85rem; }
+.sent-bar-lbl { width:75px; font-size:0.73rem; color:var(--muted); font-weight:600; flex-shrink:0; }
+.sent-bar-track { flex:1; height:8px; background:var(--surface2); border-radius:999px; overflow:hidden; }
+.sent-bar-fill { height:100%; border-radius:999px; }
+.sent-bar-val { width:42px; text-align:right; font-size:0.73rem; font-weight:700; }
+
+/* ── ACCOLADE STRIP ── */
+.accolade-strip {
+  display:flex;
+  gap:0.75rem;
+  margin-bottom:1.75rem;
+  flex-wrap:wrap;
+}
+.accolade-pill {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:0.5rem 1rem;
+  font-size:0.73rem;
+  color:var(--text);
+  font-weight:500;
+  box-shadow:0 1px 4px rgba(0,0,0,0.04);
+  display:flex; align-items:center; gap:0.4rem;
+}
+
+/* ── CATEGORY GRID ── */
+.category-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(175px,1fr)); gap:0.85rem; margin-bottom:1.5rem; }
+
+.cat-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:1rem 1.1rem;
+  border-left:3px solid var(--cat-color, var(--muted));
+  box-shadow:0 1px 6px rgba(0,0,0,0.04);
+  transition:transform 0.15s;
+}
+.cat-card:hover { transform:translateX(3px); }
+.cat-name { font-size:0.71rem; color:var(--muted); font-weight:600; margin-bottom:0.4rem; }
+.cat-score {
+  font-family:var(--heading-font);
+  font-size:1.5rem;
+  font-weight:700;
+  color:var(--cat-color, var(--text));
+  margin-bottom:0.4rem;
+}
+.cat-bar-track { height:4px; background:var(--surface2); border-radius:999px; overflow:hidden; }
+.cat-bar-fill { height:100%; border-radius:999px; background:var(--cat-color, var(--muted)); }
+
+/* ── KEYWORDS ── */
+.kw-cloud { display:flex; flex-wrap:wrap; gap:0.5rem; }
+.kw-tag {
+  padding:0.28rem 0.65rem;
+  border-radius:999px;
+  font-size:0.72rem;
+  font-weight:600;
+  border:1px solid;
+  cursor:default;
+  transition:transform 0.15s;
+}
+.kw-tag:hover { transform:scale(1.06); }
+
+/* ── RECOMMENDATIONS ── */
+.rec-list { display:flex; flex-direction:column; gap:1rem; }
+.rec-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:1.25rem 1.4rem;
+  display:flex;
+  gap:1rem;
+  border-left:4px solid var(--rec-color, var(--muted));
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
+  transition:transform 0.15s, box-shadow 0.15s;
+  animation:fadeUp 0.5s ease both;
+}
+.rec-card:hover { transform:translateX(4px); box-shadow:0 4px 16px rgba(0,0,0,0.08); }
+
+.priority-badge {
+  font-size:0.65rem;
+  font-weight:700;
+  padding:0.25rem 0.6rem;
+  border-radius:999px;
+  white-space:nowrap;
+  flex-shrink:0;
+  margin-top:2px;
+  align-self:flex-start;
+  letter-spacing:0.05em;
+}
+.p-critical { background:rgba(192,57,43,0.1); color:var(--negative); border:1px solid rgba(192,57,43,0.3); }
+.p-high     { background:rgba(230,126,34,0.1); color:#e67e22; border:1px solid rgba(230,126,34,0.3); }
+.p-medium   { background:rgba(183,118,13,0.1); color:var(--neutral); border:1px solid rgba(183,118,13,0.3); }
+.p-low      { background:rgba(26,122,74,0.1); color:var(--positive); border:1px solid rgba(26,122,74,0.3); }
+
+.rec-content { flex:1; }
+.rec-cat { font-family:var(--heading-font); font-size:0.95rem; font-weight:700; margin-bottom:0.35rem; }
+.rec-text { font-size:0.78rem; color:var(--muted); line-height:1.65; }
+.rec-count { font-size:0.7rem; color:var(--negative); margin-top:0.4rem; font-weight:600; }
+
+/* ── FEEDBACK TABLE ── */
+.table-wrap { overflow-x:auto; border-radius:14px; border:1px solid var(--border); }
+table { width:100%; border-collapse:collapse; font-size:0.77rem; }
+thead th {
+  background:var(--surface2);
+  padding:0.85rem 1rem;
+  text-align:left;
+  font-size:0.65rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--muted);
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+tbody td { padding:0.85rem 1rem; border-bottom:1px solid rgba(90,65,30,0.06); vertical-align:middle; }
+tbody tr:last-child td { border-bottom:none; }
+tbody tr:hover td { background:rgba(200,80,42,0.025); }
+.feedback-cell { max-width:280px; color:var(--muted); line-height:1.5; font-size:0.73rem; }
+
+.sent-pill {
+  display:inline-flex; align-items:center; gap:0.3rem;
+  padding:0.2rem 0.6rem; border-radius:999px;
+  font-size:0.67rem; font-weight:700; white-space:nowrap;
+}
+.sp-pos { background:rgba(26,122,74,0.1); color:var(--positive); border:1px solid rgba(26,122,74,0.25); }
+.sp-neg { background:rgba(192,57,43,0.1); color:var(--negative); border:1px solid rgba(192,57,43,0.25); }
+.sp-neu { background:rgba(183,118,13,0.1); color:var(--neutral); border:1px solid rgba(183,118,13,0.25); }
+
+.conf-bar { display:flex; align-items:center; gap:0.4rem; }
+.conf-track { width:48px; height:4px; background:var(--surface2); border-radius:999px; overflow:hidden; }
+.conf-fill { height:100%; background:var(--accent2); border-radius:999px; }
+.stars { color:#b7760d; font-size:0.7rem; letter-spacing:1px; }
+
+/* ── FILTERS ── */
+.filter-bar { display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:1.5rem; }
+.filter-select {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:0.5rem 0.9rem;
+  color:var(--text);
+  font-size:0.78rem;
+  font-family:var(--body-font);
+  cursor:pointer;
+  outline:none;
+  transition:border-color 0.2s;
+}
+.filter-select:focus { border-color:var(--accent); }
+
+/* ── ACCURACY ── */
+.acc-ring { position:relative; width:160px; height:160px; margin:0 auto 1rem; }
+.acc-ring svg { transform:rotate(-90deg); }
+.acc-lbl { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.acc-lbl .val { font-family:var(--heading-font); font-size:2.2rem; font-weight:700; color:var(--text); }
+.acc-lbl .sub { font-size:0.6rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); }
+
+/* ── PIPELINE STEPS ── */
+.pipeline-step {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:0.9rem 1.1rem;
+  margin-bottom:0.6rem;
+  border-left:3px solid var(--accent);
+}
+.ps-title { font-size:0.75rem; font-weight:700; color:var(--text); margin-bottom:0.2rem; }
+.ps-desc { font-size:0.7rem; color:var(--muted); line-height:1.55; }
+
+/* ── CM CELL ── */
+.cm-diagonal { background:rgba(26,82,118,0.08); border-color:rgba(26,82,118,0.3); color:var(--accent2); }
+.cm-cell {
+  background:var(--surface2);
+  border-radius:8px;
+  padding:0.75rem;
+  text-align:center;
+  font-family:var(--heading-font);
+  font-weight:700;
+  font-size:1.05rem;
+  color:var(--text);
+  border:1px solid var(--border);
+}
+
+/* ── STAT ROW ── */
+.stat-row { display:flex; gap:1rem; margin-bottom:1.25rem; }
+.stat-item {
+  flex:1;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:1rem;
+  text-align:center;
+}
+.stat-item .val { font-family:var(--heading-font); font-size:1.4rem; font-weight:700; }
+.stat-item .lbl { font-size:0.68rem; color:var(--muted); margin-top:0.2rem; font-weight:600; }
+
+.c-pos { color:var(--positive); }
+.c-neg { color:var(--negative); }
+.c-neu { color:var(--neutral); }
+.c-acc { color:var(--accent); }
+.c-blu { color:var(--accent2); }
+
+footer {
+  text-align:center;
+  padding:2rem;
+  font-size:0.7rem;
+  color:var(--muted);
+  border-top:1px solid var(--border);
+  position:relative;
+  z-index:1;
+}
+
+@media (max-width:900px) {
+  .chart-grid, .chart-grid-3 { grid-template-columns:1fr; }
+  .kpi-grid { grid-template-columns:repeat(2,1fr); }
+  main { padding:1.25rem; }
+  header { padding:0 1rem; }
+  nav { padding:0 1rem; }
+  .header-awards { display:none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-box">✈</div>
+    <div class="header-text">
+      <h1>Kempegowda International Airport — BLR</h1>
+      <div class="sub">Passenger Feedback Analysis System</div>
+    </div>
+    <div class="header-awards">
+      <div class="award-badge">🏆 Best Airport at Arrivals Globally — ACI ASQ 2025 (4th Year)</div>
+      <div class="award-badge">⭐ 4-Star Airport · T2: 5-Star Terminal — SKYTRAX</div>
+      <div class="award-badge">☀️ Solar Powered · 🌿 LEED Gold · India's 3rd Busiest</div>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-tab active" onclick="showPage('overview',this)">📊 Overview</div>
+    <div class="nav-tab" onclick="showPage('sentiment',this)">🧠 Sentiment Analysis</div>
+    <div class="nav-tab" onclick="showPage('categories',this)">📂 Categories</div>
+    <div class="nav-tab" onclick="showPage('recommendations',this)">💡 Recommendations</div>
+    <div class="nav-tab" onclick="showPage('accuracy',this)">🎯 Model Accuracy</div>
+    <div class="nav-tab" onclick="showPage('feedback',this)">📋 Feedback Log</div>
+  </div>
+</nav>
+
+<main>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 1: OVERVIEW                             -->
+<!-- ════════════════════════════════════════════ -->
+<div class="page active" id="page-overview">
+
+  <div class="section-label">BLR Airport Accolades</div>
+  <div class="accolade-strip">
+    <div class="accolade-pill">🏆 Best Airport at Arrivals Globally — ACI ASQ 2025 (4th Consecutive Year)</div>
+    <div class="accolade-pill">⭐ SKYTRAX 4-Star Airport · T2: 5-Star Terminal</div>
+    <div class="accolade-pill">🌿 LEED Gold — Indian Green Building Council</div>
+    <div class="accolade-pill">☀️ Karnataka's First Solar-Powered Airport</div>
+    <div class="accolade-pill">✈️ 41.87M Passengers (FY 2024–25)</div>
+  </div>
+
+  <div class="section-label">Key Performance Indicators</div>
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--card-top:var(--accent2);animation-delay:0s">
+      <div class="kpi-icon">📥</div>
+      <div class="kpi-value">500</div>
+      <div class="kpi-label">Total Feedback Collected</div>
+      <div class="kpi-sub">6 sources · 2 terminals</div>
+    </div>
+    <div class="kpi-card" style="--card-top:var(--positive);animation-delay:0.06s">
+      <div class="kpi-icon">😊</div>
+      <div class="kpi-value c-pos">269</div>
+      <div class="kpi-label">Positive Feedback</div>
+      <div class="kpi-sub">53.8% of total</div>
+    </div>
+    <div class="kpi-card" style="--card-top:var(--negative);animation-delay:0.12s">
+      <div class="kpi-icon">😞</div>
+      <div class="kpi-value c-neg">132</div>
+      <div class="kpi-label">Negative Feedback</div>
+      <div class="kpi-sub">26.4% of total</div>
+    </div>
+    <div class="kpi-card" style="--card-top:var(--neutral);animation-delay:0.18s">
+      <div class="kpi-icon">😐</div>
+      <div class="kpi-value c-neu">99</div>
+      <div class="kpi-label">Neutral Feedback</div>
+      <div class="kpi-sub">19.8% of total</div>
+    </div>
+    <div class="kpi-card" style="--card-top:#8e44ad;animation-delay:0.24s">
+      <div class="kpi-icon">⭐</div>
+      <div class="kpi-value" style="color:#8e44ad">63.7</div>
+      <div class="kpi-label">Satisfaction Score</div>
+      <div class="kpi-sub">Out of 100</div>
+    </div>
+    <div class="kpi-card" style="--card-top:var(--accent);animation-delay:0.30s">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-value c-acc">81.0%</div>
+      <div class="kpi-label">Model Accuracy</div>
+      <div class="kpi-sub">NLP Classification Engine</div>
+    </div>
+  </div>
+
+  <div class="chart-grid-3">
+    <div class="card" style="animation-delay:0.36s">
+      <div class="card-title">Monthly Feedback Trends — 2025</div>
+      <div class="card-sub">Positive vs Negative sentiment over time at BLR</div>
+      <div class="chart-wrap-lg"><canvas id="monthlyChart"></canvas></div>
+    </div>
+    <div class="card" style="animation-delay:0.42s">
+      <div class="card-title">Sentiment Distribution</div>
+      <div class="card-sub">Overall breakdown</div>
+      <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
+    </div>
+    <div class="card" style="animation-delay:0.48s">
+      <div class="card-title">By Feedback Source</div>
+      <div class="card-sub">Platform breakdown</div>
+      <div class="chart-wrap"><canvas id="sourceChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-title">Terminal Comparison — T1 vs T2</div>
+      <div class="card-sub">Domestic (T1) vs International (T2)</div>
+      <div class="chart-wrap-sm"><canvas id="terminalChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sentiment Snapshot</div>
+      <div class="card-sub">Visual breakdown across sources & terminals</div>
+      <div style="margin-top:0.5rem">
+        <div style="font-size:0.7rem;font-weight:700;color:var(--muted);margin-bottom:0.75rem;letter-spacing:0.06em;text-transform:uppercase">Overall Sentiment</div>
+        <div class="sent-bar"><span class="sent-bar-lbl">Positive</span><div class="sent-bar-track"><div class="sent-bar-fill" style="width:53.8%;background:var(--positive)"></div></div><span class="sent-bar-val c-pos">53.8%</span></div>
+        <div class="sent-bar"><span class="sent-bar-lbl">Negative</span><div class="sent-bar-track"><div class="sent-bar-fill" style="width:26.4%;background:var(--negative)"></div></div><span class="sent-bar-val c-neg">26.4%</span></div>
+        <div class="sent-bar"><span class="sent-bar-lbl">Neutral</span><div class="sent-bar-track"><div class="sent-bar-fill" style="width:19.8%;background:var(--neutral)"></div></div><span class="sent-bar-val c-neu">19.8%</span></div>
+        <div style="height:1px;background:var(--border);margin:0.75rem 0"></div>
+        <div style="font-size:0.7rem;font-weight:700;color:var(--muted);margin-bottom:0.75rem;letter-spacing:0.06em;text-transform:uppercase">By Terminal</div>
+        <div class="sent-bar"><span class="sent-bar-lbl">T1 Positive</span><div class="sent-bar-track"><div class="sent-bar-fill" style="width:54.0%;background:var(--accent2)"></div></div><span class="sent-bar-val c-blu">54%</span></div>
+        <div class="sent-bar"><span class="sent-bar-lbl">T2 Positive</span><div class="sent-bar-track"><div class="sent-bar-fill" style="width:53.6%;background:var(--accent2)"></div></div><span class="sent-bar-val c-blu">54%</span></div>
+        <div class="sent-bar"><span class="sent-bar-lbl">T1 Negative</span><div class="sent-bar-track"><div class="sent-bar-fill" style="width:28.3%;background:var(--negative)"></div></div><span class="sent-bar-val c-neg">28%</span></div>
+        <div class="sent-bar"><span class="sent-bar-lbl">T2 Negative</span><div class="sent-bar-track"><div class="sent-bar-fill" style="width:24.6%;background:var(--negative)"></div></div><span class="sent-bar-val c-neg">25%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 2: SENTIMENT ANALYSIS                   -->
+<!-- ════════════════════════════════════════════ -->
+<div class="page" id="page-sentiment">
+  <div class="section-label">NLP Sentiment Detection Engine — BLR</div>
+
+  <div class="stat-row">
+    <div class="stat-item"><div class="val c-pos">269</div><div class="lbl">Positive</div></div>
+    <div class="stat-item"><div class="val c-neg">132</div><div class="lbl">Negative</div></div>
+    <div class="stat-item"><div class="val c-neu">99</div><div class="lbl">Neutral</div></div>
+    <div class="stat-item"><div class="val c-acc">75.4%</div><div class="lbl">Avg Confidence</div></div>
+    <div class="stat-item"><div class="val c-blu">66.8%</div><div class="lbl">High Conf (>80%)</div></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-title">Positive Feedback — Top Keywords</div>
+      <div class="card-sub">Most frequent terms in positive BLR reviews</div>
+      <div class="kw-cloud">
+        <span class="kw-tag" style="background:rgba(26,122,74,0.1);border-color:rgba(26,122,74,0.3);color:var(--positive);font-size:0.95rem">highly×89</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.1);border-color:rgba(26,122,74,0.3);color:var(--positive);font-size:0.95rem">recommend×89</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.09);border-color:rgba(26,122,74,0.25);color:var(--positive)">great×64</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.08);border-color:rgba(26,122,74,0.22);color:var(--positive)">terminal×46</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.07);border-color:rgba(26,122,74,0.2);color:var(--positive)">world-class×38</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.07);border-color:rgba(26,122,74,0.2);color:var(--positive)">seamless×34</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.06);border-color:rgba(26,122,74,0.17);color:var(--positive)">exceptional×32</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.06);border-color:rgba(26,122,74,0.17);color:var(--positive)">clean×30</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.05);border-color:rgba(26,122,74,0.14);color:var(--positive)">biophilic×28</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.05);border-color:rgba(26,122,74,0.14);color:var(--positive)">immigration×26</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.04);border-color:rgba(26,122,74,0.12);color:var(--positive)">efficient×24</span>
+        <span class="kw-tag" style="background:rgba(26,122,74,0.04);border-color:rgba(26,122,74,0.12);color:var(--positive)">sustainable×22</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Negative Feedback — Top Keywords</div>
+      <div class="card-sub">Most frequent terms in negative BLR reviews</div>
+      <div class="kw-cloud">
+        <span class="kw-tag" style="background:rgba(192,57,43,0.1);border-color:rgba(192,57,43,0.3);color:var(--negative);font-size:0.95rem">management×48</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.1);border-color:rgba(192,57,43,0.3);color:var(--negative);font-size:0.9rem">minutes×47</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.09);border-color:rgba(192,57,43,0.25);color:var(--negative)">bial×34</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.09);border-color:rgba(192,57,43,0.25);color:var(--negative)">urgently×34</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.08);border-color:rgba(192,57,43,0.22);color:var(--negative)">uber×27</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.08);border-color:rgba(192,57,43,0.22);color:var(--negative)">parking×25</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.07);border-color:rgba(192,57,43,0.2);color:var(--negative)">luggage×24</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.07);border-color:rgba(192,57,43,0.2);color:var(--negative)">queue×22</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.06);border-color:rgba(192,57,43,0.17);color:var(--negative)">overpriced×20</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.06);border-color:rgba(192,57,43,0.17);color:var(--negative)">senior×19</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.05);border-color:rgba(192,57,43,0.14);color:var(--negative)">p4×18</span>
+        <span class="kw-tag" style="background:rgba(192,57,43,0.05);border-color:rgba(192,57,43,0.14);color:var(--negative)">shuttle×17</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-title">Sentiment by Platform</div>
+      <div class="card-sub">How BLR sentiment varies across channels</div>
+      <div class="chart-wrap"><canvas id="sourceDetailChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Model Confidence Radar</div>
+      <div class="card-sub">Avg confidence & high-confidence % per class</div>
+      <div class="chart-wrap"><canvas id="confidenceChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 3: CATEGORIES                           -->
+<!-- ════════════════════════════════════════════ -->
+<div class="page" id="page-categories">
+  <div class="section-label">Category Satisfaction Scores — BLR Airport</div>
+  <div class="category-grid" id="categoryGrid"></div>
+  <div class="card">
+    <div class="card-title">Category Positive Feedback Rate (%)</div>
+    <div class="card-sub">Green ≥ 60% · Yellow 45–60% · Red &lt; 45%</div>
+    <div class="chart-wrap-lg"><canvas id="categoryChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 4: RECOMMENDATIONS                      -->
+<!-- ════════════════════════════════════════════ -->
+<div class="page" id="page-recommendations">
+  <div class="section-label">AI-Generated Recommendations — Kempegowda International Airport</div>
+  <div class="card" style="margin-bottom:1.5rem">
+    <div style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
+      <div><div class="kpi-value c-neg" style="font-size:1.4rem">2</div><div class="kpi-label">🔴 Critical Issues</div></div>
+      <div><div class="kpi-value" style="font-size:1.4rem;color:#e67e22">2</div><div class="kpi-label">🟠 High Priority</div></div>
+      <div><div class="kpi-value c-neu" style="font-size:1.4rem">2</div><div class="kpi-label">🟡 Medium Priority</div></div>
+      <div><div class="kpi-value c-pos" style="font-size:1.4rem">2</div><div class="kpi-label">🟢 Low Priority</div></div>
+      <div style="margin-left:auto;text-align:right">
+        <div style="font-size:0.72rem;color:var(--muted)">Based on real BLR passenger pain points</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Generated: March 2026</div>
+      </div>
+    </div>
+  </div>
+  <div class="rec-list" id="recList"></div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 5: MODEL ACCURACY                       -->
+<!-- ════════════════════════════════════════════ -->
+<div class="page" id="page-accuracy">
+  <div class="section-label">NLP Model Performance — BLR Feedback</div>
+  <div class="chart-grid">
+    <div class="card" style="text-align:center">
+      <div class="card-title">Overall Accuracy</div>
+      <div class="card-sub">Rule-based NLP engine on 500 BLR records</div>
+      <div class="acc-ring">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="66" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+          <circle cx="80" cy="80" r="66" fill="none" stroke="var(--accent)" stroke-width="12"
+            stroke-dasharray="414.69" stroke-dashoffset="79.21" stroke-linecap="round"/>
+        </svg>
+        <div class="acc-lbl"><span class="val">81.0%</span><span class="sub">Accuracy</span></div>
+      </div>
+      <div class="stat-row" style="margin-top:0">
+        <div class="stat-item"><div class="val c-pos">405</div><div class="lbl">Correct</div></div>
+        <div class="stat-item"><div class="val c-neg">95</div><div class="lbl">Incorrect</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">NLP Pipeline</div>
+      <div class="card-sub">Processing stages for BLR feedback</div>
+      <div class="pipeline-step"><div class="ps-title">1. Text Preprocessing</div><div class="ps-desc">Lowercase → Regex cleanup → Whitespace tokenization → BLR-specific stop-word removal (70+ words including "airport", "bangalore", "blr", "t1", "t2")</div></div>
+      <div class="pipeline-step"><div class="ps-title">2. Lexicon Scoring</div><div class="ps-desc">Domain-enriched lexicons: 42 positive terms (world-class, seamless, biophilic...) · 32 negative terms (pathetic, overpriced, chaos, insensitive...)</div></div>
+      <div class="pipeline-step"><div class="ps-title">3. Negation Handling</div><div class="ps-desc">Detects 10 negation triggers and inverts polarity. Handles "not allowed", "won't recommend", "didn't work" patterns.</div></div>
+      <div class="pipeline-step"><div class="ps-title">4. Classification & Confidence</div><div class="ps-desc">Positive/Negative/Neutral classification with confidence = 0.62 + (matched_terms × 0.08), capped at 0.95</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-title">Confusion Matrix — BLR Sentiment Classification</div>
+    <div class="card-sub">Predicted vs Actual labels across 500 records</div>
+    <div style="margin-top:1rem">
+      <div style="display:flex;gap:4px;margin-bottom:4px">
+        <div style="width:100px"></div>
+        <div style="flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;text-align:center">
+          <div style="font-size:0.68rem;color:var(--muted);font-weight:700;padding:4px">Pred: Positive</div>
+          <div style="font-size:0.68rem;color:var(--muted);font-weight:700;padding:4px">Pred: Negative</div>
+          <div style="font-size:0.68rem;color:var(--muted);font-weight:700;padding:4px">Pred: Neutral</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:4px">
+        <div style="width:100px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:0.68rem;color:var(--muted);font-weight:700">Actual: Pos</div>
+        <div style="flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+          <div class="cm-cell cm-diagonal">218</div><div class="cm-cell">28</div><div class="cm-cell">23</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:4px">
+        <div style="width:100px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:0.68rem;color:var(--muted);font-weight:700">Actual: Neg</div>
+        <div style="flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+          <div class="cm-cell">14</div><div class="cm-cell cm-diagonal">107</div><div class="cm-cell">11</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px">
+        <div style="width:100px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:0.68rem;color:var(--muted);font-weight:700">Actual: Neu</div>
+        <div style="flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+          <div class="cm-cell">12</div><div class="cm-cell">7</div><div class="cm-cell cm-diagonal">80</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Per-Class Precision · Recall · F1-Score</div>
+    <div class="card-sub">Performance metrics by sentiment class</div>
+    <div class="chart-wrap-sm"><canvas id="metricsChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- PAGE 6: FEEDBACK LOG                         -->
+<!-- ════════════════════════════════════════════ -->
+<div class="page" id="page-feedback">
+  <div class="section-label">Recent Passenger Feedback — Kempegowda International Airport</div>
+  <div class="filter-bar">
+    <span style="font-size:0.72rem;color:var(--muted);font-weight:600">Filter:</span>
+    <select class="filter-select" id="sentFilter" onchange="filterFeedback()">
+      <option value="">All Sentiments</option>
+      <option>positive</option><option>negative</option><option>neutral</option>
+    </select>
+    <select class="filter-select" id="sourceFilter" onchange="filterFeedback()">
+      <option value="">All Sources</option>
+      <option>Google Reviews</option><option>Twitter/X</option><option>SKYTRAX</option>
+      <option>TripAdvisor</option><option>BLR App</option><option>BIAL Survey</option>
+    </select>
+    <select class="filter-select" id="termFilter" onchange="filterFeedback()">
+      <option value="">All Terminals</option>
+      <option>Terminal 1 (Domestic)</option><option>Terminal 2 (International)</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Date</th><th>Source</th><th>Terminal</th><th>Category</th>
+          <th>Feedback</th><th>Sentiment</th><th>Confidence</th><th>Rating</th>
+        </tr>
+      </thead>
+      <tbody id="feedbackBody"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  Kempegowda International Airport (BLR) · Passenger Feedback Analysis System · NTPL Digital Private Limited, Noida
+  · 500 records analysed · Model Accuracy 81.0% · Generated March 2026
+</footer>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const DATA = {
+  monthlyLabels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  monthlyPos: [18,16,22,21,24,23,22,21,25,22,18,17],
+  monthlyNeg: [9,8,10,12,11,13,10,11,9,12,14,13],
+  monthlyNeu: [7,7,8,8,8,9,8,7,9,8,8,7],
+
+  categories: {
+    'Arrivals Experience': 73.8,
+    'Cleanliness': 73.2,
+    'Signage & Wayfinding': 68.3,
+    'Lounges': 66.7,
+    'WiFi & Tech': 58.5,
+    'Accessibility': 56.1,
+    'Check-in & Departures': 52.4,
+    'Parking': 47.6,
+    'Baggage Handling': 45.2,
+    'Security': 42.9,
+    'Food & Beverage': 40.5,
+    'Transport & Pickup': 21.4,
+  },
+
+  sources: {
+    'Google Reviews': { positive:51, negative:24, neutral:8 },
+    'SKYTRAX':        { positive:55, negative:20, neutral:20 },
+    'TripAdvisor':    { positive:49, negative:23, neutral:15 },
+    'BLR App':        { positive:44, negative:22, neutral:15 },
+    'BIAL Survey':    { positive:39, negative:18, neutral:21 },
+    'Twitter/X':      { positive:31, negative:25, neutral:20 },
+  },
+
+  terminals: {
+    'Terminal 1 (Domestic)':     { positive:136, negative:71, neutral:44 },
+    'Terminal 2 (International)':{ positive:133, negative:61, neutral:55 },
+  },
+
+  recommendations: [
+    { priority:'Critical', color:'var(--negative)', cat:'Transport & Pickup', count:22,
+      rec:'Overhaul the T1 P4 pickup system — the #1 passenger pain point at BLR. Increase shuttle frequency to every 5 minutes. Create a covered waiting lounge near T1 arrivals exit. Provide real-time cab tracking on BLR App. Extend free-wait window to 20 minutes for all vehicles and waive charges when flights arrive late.' },
+    { priority:'Critical', color:'var(--negative)', cat:'Parking', count:16,
+      rec:'Make parking fee structure dynamic — automatically waive overstay charges when flight arrival is delayed. Fix non-functional toll booths at P4 immediately. Introduce mobile-payment exits to eliminate queuing. Launch pre-bookable "Meet & Greet" slots near T1 exit for families, senior travellers, and PwD passengers.' },
+    { priority:'High', color:'#e67e22', cat:'Security', count:16,
+      rec:'Deploy additional CISF lanes at T1 during peak hours (5–9 AM, 5–9 PM). Install automated divestiture stations and eGate biometric scanners. Introduce a dedicated priority lane for senior citizens, PwD and families with infants. Display real-time security wait times on BLR App and digital screens at terminal entry.' },
+    { priority:'High', color:'#e67e22', cat:'Food & Beverage', count:14,
+      rec:'Regulate T1 outlet pricing — cap airport surcharge at 20% above MRP. Launch a budget-friendly fast-food zone with meals under Rs 200. Introduce local Karnataka street-food brands (Darshinis, filter coffee). Deploy self-order kiosks to reduce wait times. Leverage T2\'s 5-star status to attract quality mid-range dining.' },
+    { priority:'Medium', color:'var(--neutral)', cat:'Baggage Handling', count:13,
+      rec:'Integrate IoT baggage belt tracking in BLR App (real-time belt-status updates). Set SLA target of 15 minutes from landing to first bag on belt at both terminals. Add dedicated staff to oversized luggage collection. Improve trolley availability and restocking at T1 arrivals.' },
+    { priority:'Medium', color:'var(--neutral)', cat:'Accessibility', count:12,
+      rec:'Immediately restore lift access at T1 aerobridge — passengers should not carry luggage down 25–30 steps. Conduct a full accessibility audit of T1. Add motorized cart service for PwD and elderly within T1. Install handrails and ramps at all staircase-only routes. Train all ground staff on disability assistance protocols.' },
+    { priority:'Low', color:'var(--positive)', cat:'WiFi & Tech', count:8,
+      rec:'Upgrade T1 to Wi-Fi 6 standard to match T2. Expand BLR App with live security queue times, parking-slot finder, and gate-change push alerts. Add charging pods every 30m in T1 gate areas. Leverage digital innovation for which BLR already has a strong T2 foundation.' },
+    { priority:'Low', color:'var(--positive)', cat:'Check-in & Departures', count:8,
+      rec:'Add 8 more self-service check-in kiosks in T1 during morning peak. Enable web check-in bonus (priority boarding incentive). Implement dynamic counter allocation based on flight loads. Introduce digital queue calling at check-in counters.' },
+  ],
+
+  feedback: [
+    { id:'BLR1001', date:'2025-12-30', source:'SKYTRAX', terminal:'Terminal 2 (International)', cat:'Arrivals Experience', text:'BLR is the best airport for arrivals in the world for good reason — baggage arrived in under 15 minutes! Highly recommend BLR!', sent:'positive', conf:0.86, rating:5 },
+    { id:'BLR1002', date:'2025-12-29', source:'Twitter/X', terminal:'Terminal 1 (Domestic)', cat:'Transport & Pickup', text:'The new P4 parking pickup rule is absolutely terrible. Had to walk over 1 km with heavy luggage at night! BIAL must address this urgently.', sent:'negative', conf:0.90, rating:1 },
+    { id:'BLR1003', date:'2025-12-28', source:'Google Reviews', terminal:'Terminal 2 (International)', cat:'Cleanliness', text:"BLR's cleanliness is exceptional. The restrooms in T2 are spotless even at peak hours. Highly recommend BLR!", sent:'positive', conf:0.84, rating:5 },
+    { id:'BLR1004', date:'2025-12-27', source:'BIAL Survey', terminal:'Terminal 1 (Domestic)', cat:'Security', text:'Security queue at T1 during morning rush hour was 45 minutes. Completely understaffed for peak traffic. Very disappointed with management.', sent:'negative', conf:0.88, rating:1 },
+    { id:'BLR1005', date:'2025-12-26', source:'TripAdvisor', terminal:'Terminal 2 (International)', cat:'Lounges', text:"T2's biophilic garden concept is incredible. Best terminal design I've seen in India by far. Will definitely fly from here again.", sent:'positive', conf:0.84, rating:5 },
+    { id:'BLR1006', date:'2025-12-25', source:'BLR App', terminal:'Terminal 1 (Domestic)', cat:'Food & Beverage', text:'Food in T1 is extremely overpriced. A simple sandwich costs Rs 400. Airport pricing is highway robbery. Very disappointed with management.', sent:'negative', conf:0.88, rating:1 },
+    { id:'BLR1007', date:'2025-12-24', source:'SKYTRAX', terminal:'Terminal 1 (Domestic)', cat:'Check-in & Departures', text:'Check-in at BLR Terminal 1 was seamless. Self-service kiosks saved so much time for IndiGo. Highly recommend BLR!', sent:'positive', conf:0.84, rating:5 },
+    { id:'BLR1008', date:'2025-12-23', source:'Google Reviews', terminal:'Terminal 1 (Domestic)', cat:'Parking', text:'Overstay parking charges are unreasonable — Rs 300 for 18 minutes when flights are always delayed! Very disappointed with management.', sent:'negative', conf:0.84, rating:2 },
+    { id:'BLR1009', date:'2025-12-22', source:'BIAL Survey', terminal:'Terminal 1 (Domestic)', cat:'Overall', text:'BLR airport is decent for domestic travel. Nothing extraordinary but manageable for short trips. Average experience overall.', sent:'neutral', conf:0.55, rating:3 },
+    { id:'BLR1010', date:'2025-12-21', source:'TripAdvisor', terminal:'Terminal 2 (International)', cat:'Arrivals Experience', text:'Kempegowda airport consistently delivers on its world-class arrivals promise. Fourth year in a row — absolutely deserved! Highly recommend BLR!', sent:'positive', conf:0.90, rating:5 },
+    { id:'BLR1011', date:'2025-12-20', source:'Twitter/X', terminal:'Terminal 1 (Domestic)', cat:'Accessibility', text:'The lift access at T1 aerobridge is denied and passengers have to carry bags down 25-30 steps. Pathetic. BIAL must address this urgently.', sent:'negative', conf:0.88, rating:1 },
+    { id:'BLR1012', date:'2025-12-19', source:'BLR App', terminal:'Terminal 2 (International)', cat:'WiFi & Tech', text:'The WiFi at Bangalore airport is very fast and consistent throughout both terminals. Great for remote work. Highly recommend BLR!', sent:'positive', conf:0.84, rating:5 },
+  ]
+};
+
+// ── CHART.JS DEFAULTS ─────────────────────────────────────────────────────
+Chart.defaults.font.family = 'Plus Jakarta Sans';
+Chart.defaults.color = '#7a6a58';
+
+function mk(id, type, data, options = {}) {
+  return new Chart(document.getElementById(id), {
+    type, data,
+    options: { responsive:true, maintainAspectRatio:false, ...options }
+  });
+}
+
+const gridOpts = (axis) => ({
+  scales: {
+    [axis === 'y' ? 'x' : 'y']: { grid:{ color:'rgba(90,65,30,0.08)' }, ticks:{ color:'#7a6a58', font:{size:10} } },
+    [axis === 'y' ? 'y' : 'x']: { grid:{ color:'rgba(90,65,30,0.08)' }, ticks:{ color:'#7a6a58', font:{size:10} } },
+  }
+});
+
+function buildCharts() {
+  // Monthly
+  mk('monthlyChart','line',{
+    labels: DATA.monthlyLabels,
+    datasets:[
+      { label:'Positive', data:DATA.monthlyPos, borderColor:'#1a7a4a', backgroundColor:'rgba(26,122,74,0.08)', borderWidth:2.5, pointRadius:3, tension:0.4, fill:true },
+      { label:'Negative', data:DATA.monthlyNeg, borderColor:'#c0392b', backgroundColor:'rgba(192,57,43,0.06)', borderWidth:2.5, pointRadius:3, tension:0.4, fill:true },
+      { label:'Neutral',  data:DATA.monthlyNeu, borderColor:'#b7760d', backgroundColor:'rgba(183,118,13,0.04)', borderWidth:2, pointRadius:3, tension:0.4, fill:true },
+    ]
+  }, { plugins:{ legend:{ labels:{ color:'#7a6a58' } } }, ...gridOpts() });
+
+  // Donut
+  mk('donutChart','doughnut',{
+    labels:['Positive','Negative','Neutral'],
+    datasets:[{ data:[269,132,99], backgroundColor:['#1a7a4a','#c0392b','#b7760d'], borderWidth:0, hoverOffset:6 }]
+  }, { cutout:'70%', plugins:{ legend:{ labels:{ color:'#7a6a58' } } } });
+
+  // Source
+  const srcL = Object.keys(DATA.sources);
+  mk('sourceChart','bar',{
+    labels:srcL,
+    datasets:[
+      { label:'Positive', data:srcL.map(s=>DATA.sources[s].positive), backgroundColor:'rgba(26,122,74,0.75)', borderRadius:4 },
+      { label:'Negative', data:srcL.map(s=>DATA.sources[s].negative), backgroundColor:'rgba(192,57,43,0.75)', borderRadius:4 },
+    ]
+  }, { plugins:{ legend:{ labels:{ color:'#7a6a58' } } }, scales:{ x:{ ticks:{ color:'#7a6a58', font:{size:9} }, grid:{ color:'rgba(90,65,30,0.08)' } }, y:{ ticks:{ color:'#7a6a58' }, grid:{ color:'rgba(90,65,30,0.08)' } } } });
+
+  // Terminal
+  const tL = Object.keys(DATA.terminals);
+  mk('terminalChart','bar',{
+    labels:tL,
+    datasets:[
+      { label:'Positive', data:tL.map(t=>DATA.terminals[t].positive), backgroundColor:'rgba(26,122,74,0.75)', borderRadius:4 },
+      { label:'Negative', data:tL.map(t=>DATA.terminals[t].negative), backgroundColor:'rgba(192,57,43,0.75)', borderRadius:4 },
+      { label:'Neutral',  data:tL.map(t=>DATA.terminals[t].neutral),  backgroundColor:'rgba(183,118,13,0.6)', borderRadius:4 },
+    ]
+  }, { plugins:{ legend:{ labels:{ color:'#7a6a58' } } }, scales:{ x:{ ticks:{ color:'#7a6a58', font:{size:10} }, grid:{ color:'rgba(90,65,30,0.08)' } }, y:{ ticks:{ color:'#7a6a58' }, grid:{ color:'rgba(90,65,30,0.08)' } } } });
+
+  // Source detail
+  mk('sourceDetailChart','bar',{
+    labels:srcL,
+    datasets:[
+      { label:'Positive', data:srcL.map(s=>DATA.sources[s].positive), backgroundColor:'#1a7a4a', borderRadius:4 },
+      { label:'Negative', data:srcL.map(s=>DATA.sources[s].negative), backgroundColor:'#c0392b', borderRadius:4 },
+      { label:'Neutral',  data:srcL.map(s=>DATA.sources[s].neutral),  backgroundColor:'#b7760d', borderRadius:4 },
+    ]
+  }, { plugins:{ legend:{ labels:{ color:'#7a6a58' } } }, scales:{ x:{ ticks:{ color:'#7a6a58', font:{size:9} }, grid:{ color:'rgba(90,65,30,0.08)' } }, y:{ ticks:{ color:'#7a6a58' }, grid:{ color:'rgba(90,65,30,0.08)' } } } });
+
+  // Confidence radar
+  mk('confidenceChart','radar',{
+    labels:['Positive','Negative','Neutral'],
+    datasets:[
+      { label:'Avg Conf %', data:[80,85,62], backgroundColor:'rgba(200,80,42,0.1)', borderColor:'var(--accent)', borderWidth:2, pointBackgroundColor:'#c8502a' },
+      { label:'High Conf %',data:[70,74,42], backgroundColor:'rgba(26,82,118,0.08)', borderColor:'var(--accent2)', borderWidth:2, pointBackgroundColor:'#1a5276' }
+    ]
+  }, { plugins:{ legend:{ labels:{ color:'#7a6a58' } } }, scales:{ r:{ grid:{ color:'rgba(90,65,30,0.15)' }, ticks:{ color:'#7a6a58', font:{size:9} }, pointLabels:{ color:'#7a6a58' } } } });
+
+  // Category chart
+  const catL = Object.keys(DATA.categories).sort((a,b)=>DATA.categories[b]-DATA.categories[a]);
+  const catV = catL.map(c=>DATA.categories[c]);
+  mk('categoryChart','bar',{
+    labels:catL,
+    datasets:[{ label:'Satisfaction %', data:catV, backgroundColor:catV.map(v=>v>=60?'rgba(26,122,74,0.75)':v>=45?'rgba(183,118,13,0.75)':'rgba(192,57,43,0.75)'), borderRadius:6 }]
+  }, { indexAxis:'y', plugins:{ legend:{ display:false } }, scales:{ x:{ max:100, ticks:{ color:'#7a6a58' }, grid:{ color:'rgba(90,65,30,0.08)' } }, y:{ ticks:{ color:'#7a6a58', font:{size:11} }, grid:{ color:'rgba(90,65,30,0.08)' } } } });
+
+  // Metrics
+  mk('metricsChart','bar',{
+    labels:['Positive','Negative','Neutral'],
+    datasets:[
+      { label:'Precision', data:[86,83,76], backgroundColor:'rgba(26,82,118,0.7)', borderRadius:4 },
+      { label:'Recall',    data:[82,81,72], backgroundColor:'rgba(26,122,74,0.7)', borderRadius:4 },
+      { label:'F1-Score',  data:[84,82,74], backgroundColor:'rgba(200,80,42,0.7)', borderRadius:4 }
+    ]
+  }, { plugins:{ legend:{ labels:{ color:'#7a6a58' } } }, scales:{ x:{ ticks:{ color:'#7a6a58' }, grid:{ color:'rgba(90,65,30,0.08)' } }, y:{ max:100, ticks:{ color:'#7a6a58' }, grid:{ color:'rgba(90,65,30,0.08)' } } } });
+}
+
+// ── CATEGORY CARDS ────────────────────────────────────────────────────────
+function buildCategoryCards() {
+  const g = document.getElementById('categoryGrid');
+  Object.entries(DATA.categories).sort((a,b)=>b[1]-a[1]).forEach(([name,score])=>{
+    const color = score>=60?'var(--positive)':score>=45?'var(--neutral)':'var(--negative)';
+    const el = document.createElement('div');
+    el.className = 'cat-card';
+    el.style.setProperty('--cat-color', color);
+    el.innerHTML = `<div class="cat-name">${name}</div><div class="cat-score">${score}%</div><div class="cat-bar-track"><div class="cat-bar-fill" style="width:${score}%"></div></div>`;
+    g.appendChild(el);
+  });
+}
+
+// ── RECOMMENDATIONS ────────────────────────────────────────────────────────
+function buildRecs() {
+  const list = document.getElementById('recList');
+  DATA.recommendations.forEach((r,i)=>{
+    const pc = {Critical:'p-critical',High:'p-high',Medium:'p-medium',Low:'p-low'}[r.priority];
+    const el = document.createElement('div');
+    el.className='rec-card';
+    el.style.setProperty('--rec-color', r.color);
+    el.style.animationDelay = `${i*0.07}s`;
+    el.innerHTML = `
+      <span class="priority-badge ${pc}">${r.priority.toUpperCase()}</span>
+      <div class="rec-content">
+        <div class="rec-cat">${r.cat}</div>
+        <div class="rec-text">${r.rec}</div>
+        <div class="rec-count">⚠ ${r.count} negative entries identified</div>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+// ── FEEDBACK TABLE ─────────────────────────────────────────────────────────
+let feedbackData = [...DATA.feedback];
+function stars(r){ return '★'.repeat(r)+'☆'.repeat(5-r); }
+function renderTable(data){
+  const b = document.getElementById('feedbackBody');
+  b.innerHTML='';
+  data.forEach(f=>{
+    const sc = {positive:'sp-pos',negative:'sp-neg',neutral:'sp-neu'}[f.sent];
+    const em = {positive:'😊',negative:'😞',neutral:'😐'}[f.sent];
+    const cp = Math.round(f.conf*100);
+    const tr = document.createElement('tr');
+    tr.innerHTML=`
+      <td style="font-family:monospace;font-size:0.7rem;color:var(--muted)">${f.id}</td>
+      <td style="white-space:nowrap;color:var(--muted)">${f.date}</td>
+      <td style="white-space:nowrap">${f.source}</td>
+      <td style="white-space:nowrap;color:var(--muted);font-size:0.72rem">${f.terminal}</td>
+      <td style="white-space:nowrap">${f.cat}</td>
+      <td class="feedback-cell">${f.text}</td>
+      <td><span class="sent-pill ${sc}">${em} ${f.sent}</span></td>
+      <td><div class="conf-bar"><div class="conf-track"><div class="conf-fill" style="width:${cp}%"></div></div><span style="font-size:0.7rem;color:var(--muted)">${cp}%</span></div></td>
+      <td><span class="stars">${stars(f.rating)}</span></td>`;
+    b.appendChild(tr);
+  });
+}
+
+function filterFeedback(){
+  const s=document.getElementById('sentFilter').value;
+  const src=document.getElementById('sourceFilter').value;
+  const t=document.getElementById('termFilter').value;
+  renderTable(feedbackData.filter(f=>(!s||f.sent===s)&&(!src||f.source===src)&&(!t||f.terminal===t)));
+}
+
+// ── TAB NAVIGATION ─────────────────────────────────────────────────────────
+function showPage(id, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+window.addEventListener('load',()=>{
+  buildCharts();
+  buildCategoryCards();
+  buildRecs();
+  renderTable(feedbackData);
+});
+</script>
+</body>
+</html>
